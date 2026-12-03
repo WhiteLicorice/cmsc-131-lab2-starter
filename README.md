@@ -97,7 +97,7 @@ who owns it.
 
 | Week | Goal | Owner |
 |---|---|---|
-| 1 | | |
+| 1 | Sorting | John Benedict Aparicio |
 | 2 | | |
 | 3 | | |
 | 4 | Defense | |
@@ -110,7 +110,7 @@ share one. The commit history must agree with this table.
 
 | Subsystem | Owner |
 |---|---|
-| Sorting (`qsort_asm` and its partition) | |
+| Sorting (`qsort_asm` and its partition) | John Benedict Aparicio |
 | Searching (`bsearch_asm`, `gcd_asm`) | |
 | Convention and measurement (`sum_range_asm`, the benchmarks) | |
 

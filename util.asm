@@ -108,3 +108,35 @@ _sum_range_asm:
         mov     eax, 0
         leave
         ret
+
+;
+; sum_range_rec(lo, hi) - the recursion. It is not exported and it does
+; not call bench_callback.
+;
+;       if lo > hi: return 0
+;       return lo + sum_range_rec(lo + 1, hi)
+;
+; Each frame holds its own lo at [ebp+8], so the add after the call reads
+; this frame's lo, not a shared copy.
+;
+sum_range_rec:
+        enter   0,0
+
+        mov     eax, [ebp+8]            ; eax = lo
+        cmp     eax, [ebp+12]
+        jg      .empty                  ; lo > hi (signed): empty range
+
+        inc     eax                     ; eax = lo + 1
+        push    dword [ebp+12]          ; hi
+        push    eax                     ; lo + 1
+        call    sum_range_rec           ; eax = sum of (lo + 1)..hi
+        add     esp, 8
+
+        add     eax, [ebp+8]            ; eax += lo
+        leave
+        ret
+
+.empty:
+        xor     eax, eax                ; the base case is 0
+        leave
+        ret

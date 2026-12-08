@@ -51,8 +51,6 @@ _bsearch_asm:
         enter   0,0
         push    ebx
         push    esi
-        push    edi
-        push    ebp
 
         ;
         ; TODO: search.
@@ -94,8 +92,6 @@ _bsearch_asm:
         add     esp, 16  
 
 .finish:
-        pop     ebp
-        pop     edi
         pop     esi
         pop     ebx
         leave
@@ -105,8 +101,6 @@ _bsearch_asm:
         enter   0, 0
         push    ebx
         push    esi
-        push    edi
-        push    ebp
 
         ; setup the needed values for the binary search
         mov     edx, [ebp + 8]  ; value of the key
@@ -115,11 +109,14 @@ _bsearch_asm:
         mov     ecx, [ebp + 20] ; value of lo
 
         cmp     ecx, ebx        ; compare lo and hi
-        jle     .midpoint       ; if lo < hi, find the midpoint
+        jle     .midpoint       ; if lo <= hi, find the midpoint
         mov     eax, -1         ; otherwise return -1
         jmp     .return
 
 .midpoint:
+        ; lo + hi can overflow on huge values but lo - hi does not.
+        ; this is especially true if the value is at the upper half of the array
+        ; since the value gets larger and larger
         mov     eax, ebx
         sub     eax, ecx        ; eax = hi - lo
         shr     eax, 1          ; eax = eax / 2, eax contains the midpoint
@@ -145,7 +142,7 @@ _bsearch_asm:
         jmp     .return
 
 .greater_recurse:
-        mov     ecx, eax                ; set hi to the midpoint
+        mov     ecx, eax                ; set lo to the midpoint
         add     ecx, 1
         push    ecx
         push    ebx
@@ -159,8 +156,6 @@ _bsearch_asm:
         jmp     .return
 
 .return:
-        pop     ebp
-        pop     edi
         pop     esi
         pop     ebx
         leave

@@ -2,9 +2,8 @@
 ; util.asm - gcd_asm and sum_range_asm, both recursive, callable from C.
 ;
 ; This is your starting point: it assembles and links as-is, so the build
-; works before you write any code. Right now gcd_asm returns 0 and
-; sum_range_asm returns 0, so the benchmark's --gcd and --reentrancy demos
-; fail. Your job is to replace both.
+; works before you write any code. Right now gcd_asm returns 0, so the
+; benchmark's --gcd demo fails. sum_range_asm is done.
 ;
 ; The contracts, from bench.c:
 ;
@@ -91,19 +90,27 @@ _gcd_asm:
         leave
         ret
 
+;
+; sum_range_asm(lo, hi) - the C entry point. It calls bench_callback once,
+; then lets sum_range_rec do the recursion. The callback can start a second
+; sum_range_asm before this one returns. That is safe because this routine
+; and sum_range_rec keep all their state in their own stack frames.
+;
+; It uses only eax, so ebx, esi, and edi need no save. bench_callback is C,
+; and cdecl lets it change eax, ecx, and edx. Nothing is kept in those
+; registers across the call.
+;
         global  _sum_range_asm
 _sum_range_asm:
         enter   0,0
 
-        ;
-        ; TODO: sum_range. Call bench_callback once, then recurse on
-        ; (lo + 1, hi) and add lo. The base case lo > hi is 0. Put the
-        ; recursion in a second routine that does not call bench_callback.
-        ; Keep every intermediate on the stack. A global counter or
-        ; accumulator here is what breaks reentrancy.
-        ;
+        call    _bench_callback         ; once per call from C, never again
 
-        mov     eax, 0
+        push    dword [ebp+12]          ; hi
+        push    dword [ebp+8]           ; lo
+        call    sum_range_rec           ; eax = lo + ... + hi
+        add     esp, 8                  ; the caller removes the arguments
+
         leave
         ret
 

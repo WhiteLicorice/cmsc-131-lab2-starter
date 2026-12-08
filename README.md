@@ -135,7 +135,7 @@ who owns it.
 | Week | Goal | Owner |
 |---|---|---|
 | 1 | Sorting | John Benedict Aparicio |
-| 2 | | |
+| 2 | Binary Search | Julian Hanns T. Medalla |
 | 3 | Convention and measurement | EJ Tolentino |
 | 4 | Defense | |
 
@@ -148,7 +148,7 @@ share one. The commit history must agree with this table.
 | Subsystem | Owner |
 |---|---|
 | Sorting (`qsort_asm` and its partition) | John Benedict Aparicio |
-| Searching (`bsearch_asm`, `gcd_asm`) | |
+| Searching (`bsearch_asm`, `gcd_asm`) | Julian Hanns T. Medalla |
 | Convention and measurement (`sum_range_asm`, the benchmarks) | EJ Tolentino |
 
 ## Quirks and Issues

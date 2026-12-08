@@ -94,7 +94,6 @@ _gcd_asm:
         global  _sum_range_asm
 _sum_range_asm:
         enter   0,0
-        pusha
 
         ;
         ; TODO: sum_range. Call bench_callback once, then recurse on
@@ -104,7 +103,6 @@ _sum_range_asm:
         ; accumulator here is what breaks reentrancy.
         ;
 
-        popa
         mov     eax, 0
         leave
         ret

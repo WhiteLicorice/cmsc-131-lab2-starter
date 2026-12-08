@@ -45,6 +45,9 @@
   section .note.GNU-stack noalloc noexec nowrite progbits
 %endif
 
+segment .bss
+        temp    resd    1
+
 segment .text
         global  _bsearch_asm
 _bsearch_asm:
@@ -64,8 +67,107 @@ _bsearch_asm:
         ; instead, sign-extend with cdq. mov edx, 0 is right only for a
         ; dividend that cannot be negative.
         ;
+.setup:
+        mov     esi, [ebp + 8]      ; grab the address of the array
+        mov     ecx, [ebp + 12]     ; grab the value of n
 
+        ; do a preliminary check to determine if array is empty
+        cmp     ecx, 0          ; check if n is 0.
+        je      .setup_not_found
+
+        ; store hi in eax, and lo in ebx
+        mov     eax, ecx
+        mov     ebx, 0          ; value of lo
+        sub     eax, 1          
+        mov     edx, eax        ; value of hi
+
+        push    ebx             ; push lo
+        push    edx             ; push hi
+        push    esi             ; push address
+        push    [ebp + 16]      ; push key
+
+        call    .binary_search      
+
+        add     esp, 16  
+
+        mov     [temp], eax
         popa
-        mov     eax, 0
+        mov     eax, [temp]
+        leave
+        ret
+
+
+
+.setup_not_found:
+        popa
+        mov     eax, -1
+        leave
+        ret
+
+.binary_search:
+        enter   0, 0
+        pusha
+
+        ; setup the needed values for the binary search
+        mov     edx, [ebp + 8]  ; value of the key
+        mov     esi, [ebp + 12] ; address of the array
+        mov     ebx, [ebp + 16] ; value of hi
+        mov     ecx, [ebp + 20] ; value of lo
+
+        cmp     ecx, ebx        ; compare lo and hi
+        jg      .not_found      ; if lo > hi, return -1
+
+.midpoint:
+        mov     eax, ebx
+        sub     eax, ecx        ; eax = hi - lo
+        shr     eax, 1          ; eax = eax / 2, eax contains the midpoint
+        add     eax, ecx        ; eax = lo + (hi - lo) / 2
+
+.key_check:
+        cmp     edx, [esi + eax * 4]    ; compare key to array value
+        jz      .found                  ; jump to found if key and array value are equal
+        jg      .greater_recurse        ; jump if key is greater than the array value
+
+.less_recurse:
+        mov     ebx, eax                ; set hi to the midpoint
+        sub     ebx, 1
+        push    ecx
+        push    ebx
+        push    esi
+        push    edx
+
+        call    .binary_search
+        
+        add     esp, 16
+
+        jmp     .found
+
+.greater_recurse:
+        mov     ecx, eax                ; set hi to the midpoint
+        add     ecx, 1
+        push    ecx
+        push    ebx
+        push    esi
+        push    edx
+
+        call    .binary_search
+
+        add     esp, 16
+
+        jmp     .found
+
+.not_found:
+        popa
+        mov     eax, -1
+        jmp     .return
+
+.found:
+        ; save the value of eax in a temporary variable
+        ; before popa to preserve its value
+        mov     [temp], eax
+        popa
+        mov     eax, [temp]
+
+.return:
         leave
         ret

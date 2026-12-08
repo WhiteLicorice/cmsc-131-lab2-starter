@@ -68,7 +68,8 @@
 
 segment .bss
         global  _gcd_depth
-_gcd_depth      resd    1
+        _gcd_depth      resd    1
+        temp            resd    1
 
 segment .text
         global  _gcd_asm
@@ -85,8 +86,84 @@ _gcd_asm:
         ; returns, so a counter that returns to zero on exit prints 0.
         ;
 
+        cmp     [_gcd_depth], 0
+        jnz     .start
+        mov     [_gcd_depth], 1
+
+.start:
+        add     [_gcd_depth], 1
+
+        mov     ebx, [ebp + 8]  ; value of a
+        mov     ecx, [ebp + 12] ; value of b
+
+        ; 0 checks to prevent division by 0
+        cmp     ebx, 0
+        je      .a_has_zero
+
+        cmp     ecx, 0
+        je      .b_has_zero
+
+        ; check for a > b to start Euclid's algorithm for GCD
+        cmp     ebx, ecx        
+        jg      .a_greater
+        jl      .b_greater
+
+        ; fallback case for equal numbers
+        mov     eax, ebx
+        jmp     .return
+
+.a_greater:
+        ; prep the registers for division
+        xor     edx, edx        
+        mov     eax, ebx   
+
+        div     ecx
+
+        ; store the divisor to eax
+        mov     eax, ecx
+
+        ; if remainder is 0 return otherwise recurse
+        cmp     edx, 0
+        jz      .return
+        jmp     .recurse
+
+.b_greater:
+        ; prep the registers for division
+        xor     edx, edx        
+        mov     eax, ecx
+
+        div     ebx
+
+        ; store divisor to eax
+        mov     eax, ebx
+
+        ; check if remainder is 0
+        cmp     edx, 0
+        jz      .return
+        jmp     .recurse
+
+.recurse:
+        ; push the next values for recursion
+        push    eax     ; the quotient    
+        push    edx     ; the remainder
+
+        call    _gcd_asm
+
+        add     esp, 8
+
+        jmp     .return
+
+.a_has_zero:
+        mov     eax, ecx
+        jmp     .return
+
+.b_has_zero:
+        mov     eax, ebx
+
+.return:
+        mov     [temp], eax
         popa
-        mov     eax, 0
+        mov     eax, [temp]
         leave
         ret
 

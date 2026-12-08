@@ -61,15 +61,93 @@ _qsort_asm:
         enter   0,0
         pusha
 
-        ;
-        ; TODO: sort.
-        ;
-        ; Remember the array elements are four bytes, so index with a *4
-        ; scale. The first thing to handle is the empty and single-element
-        ; arrays: n <= 1 sorts itself.
-        ;
-
+        mov     ecx, [ebp+12]       ; n
+        cmp     ecx, 1
+        jle     .out                ; n <= 1 sorts itself
+        dec     ecx                 ; hi = n - 1
+        push    ecx                 ; hi
+        push    dword 0             ; lo
+        push    dword [ebp+8]       ; arr
+        call    qsort_inner
+        add     esp, 12             ; clean up arguments
+.out:
         popa
         mov     eax, 0
+        leave
+        ret
+
+partition:
+        enter   0,0
+        push    ebx
+        push    esi
+        push    edi
+        mov     esi, [ebp+8]        ; arr
+        mov     edx, [ebp+12]       ; j = lo
+        mov     ecx, edx
+        dec     ecx                 ; i = lo - 1
+        mov     eax, [ebp+16]
+        mov     edi, [esi+eax*4]    ; pivot = arr[hi]
+
+.loop:  cmp     edx, [ebp+16]
+        jge     .end                ; j reached hi
+        mov     eax, [esi+edx*4]    ; arr[j]
+        cmp     eax, edi
+        jg      .next               ; too big: skip the swap
+        inc     ecx                 ; small region grows by one
+
+        ; swap arr[i] and arr[j]: eax already holds arr[j]
+        mov     ebx, [esi+ecx*4]
+        mov     [esi+edx*4], ebx    ; arr[j] = old arr[i]
+        mov     [esi+ecx*4], eax    ; arr[i] = old arr[j]
+
+.next:  
+        inc     edx
+        jmp     .loop
+
+.end:   
+        inc     ecx                 ; i + 1 = the pivot's final slot
+        mov     edx, [ebp+16]
+
+        ; swap arr[i+1] and arr[hi]: edi already holds arr[hi]
+        mov     ebx, [esi+ecx*4]
+        mov     [esi+edx*4], ebx    ; arr[hi] = old arr[i+1]
+        mov     [esi+ecx*4], edi    ; arr[i+1] = pivot
+        mov     eax, ecx            ; return p
+        
+        ; restore in reverse order of the pushes
+        pop     edi
+        pop     esi
+        pop     ebx
+        leave
+        ret
+
+qsort_inner:
+        enter   4,0                 ; one local for p
+        mov     eax, [ebp+12]
+        cmp     eax, [ebp+16]
+        jge     .done               ; lo >= hi
+        push    dword [ebp+16]      ; hi
+        push    dword [ebp+12]      ; lo
+        push    dword [ebp+8]       ; arr
+        call    partition
+        add     esp, 12
+        mov     [ebp-4], eax        ; p
+        dec     eax                 ; left half: lo .. p-1
+        push    eax
+        push    dword [ebp+12]
+        push    dword [ebp+8]
+        call    qsort_inner
+        add     esp, 12
+
+        ; right half: p+1 .. hi
+        mov     eax, [ebp-4]        ; reload p
+        inc     eax                 ; p + 1
+        push    dword [ebp+16]      ; hi
+        push    eax                 ; lo = p + 1
+        push    dword [ebp+8]       ; arr
+        call    qsort_inner
+        add     esp, 12
+
+.done:  
         leave
         ret

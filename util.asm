@@ -68,25 +68,61 @@
 
 segment .bss
         global  _gcd_depth
-_gcd_depth      resd    1
+        _gcd_depth      resd    1
 
 segment .text
         global  _gcd_asm
         extern  _bench_callback
 _gcd_asm:
         enter   0,0
-        pusha
+        push    ebx
+        push    esi
 
-        ;
-        ; TODO: gcd. Count the calls. Reset gcd_depth at entry, then keep
-        ; the deepest level reached, with the first call as level 1. Carry
-        ; the current level in a register or count it in the global, but
-        ; leave the peak behind. bench.c reads gcd_depth after the call
-        ; returns, so a counter that returns to zero on exit prints 0.
-        ;
+        ; C facing wrapper.
+        ; sets up initial values for recursion
 
-        popa
-        mov     eax, 0
+        mov     [_gcd_depth], 0
+
+        push    [ebp + 8]       ; push a
+        push    [ebp + 12]      ; push b
+
+        call    .start
+
+        add     esp, 8
+
+        pop     esi
+        pop     ebx
+        leave
+        ret
+
+.start:
+        enter   0,0
+        push    ebx
+        push    esi
+
+        mov     eax, [ebp + 8]  ; value of a
+        mov     ebx, [ebp + 12] ; value of b
+
+        ; if b == 0 -> return a
+        cmp     ebx, 0
+        jz      .return
+
+        ; a % b
+        xor     edx, edx
+        div     ebx
+
+        push    edx     ; push the remainder
+        push    ebx     ; push the divisor
+
+        call    .start
+
+        add     [_gcd_depth], 1
+
+        add     esp, 8
+
+.return:
+        pop     esi
+        pop     ebx
         leave
         ret
 

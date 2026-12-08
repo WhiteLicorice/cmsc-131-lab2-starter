@@ -70,11 +70,48 @@ this activity adds. Keep each part short. Update it when the plan changes.
 The four routines `bench.c` expects and what each one returns. Which
 registers you preserve and why.
 
+**Registers.** Every routine obeys cdecl, because C calls it. C code keeps
+values in `ebx`, `esi`, `edi`, and `ebp` across a call and expects them
+back unchanged. A routine can change `eax`, `ecx`, and `edx` freely. The
+result goes in `eax`. The caller removes the arguments after the call.
+
+- `enter` and `leave` save and restore `ebp` in every routine.
+- A routine that changes `ebx`, `esi`, or `edi` pushes it at entry and
+  pops it before `leave`.
+- `pusha` and `popa` are safe only in a routine that returns nothing,
+  such as `qsort_asm`. `popa` also restores `eax`, and that erases a
+  result.
+- `sum_range_asm` uses only `eax`, so it saves no other register. It
+  calls `bench_callback`. That function is C, so it can change `eax`,
+  `ecx`, and `edx`. `sum_range_asm` keeps no value in those registers
+  across the call.
+
+`bench --hostile` checks these rules. It puts a marker value in `ebx`,
+`esi`, and `edi`, calls each routine, and fails if a marker changed or if
+`esp` moved.
+
 ### Solution architecture
 
 A stack frame diagram for one recursive call of `qsort_asm`, showing where
 the arguments, the return address, saved `ebp`, and the saved registers
 sit. Why `sum_range_asm` is reentrant.
+
+**Why `sum_range_asm` is reentrant.** A reentrant routine stays correct
+when a second call starts before the first call ends.
+`bench --reentrancy` causes this. `sum_range_asm(1, 1000)` calls
+`bench_callback`, and the callback calls `sum_range_asm(1, 100)` before
+the first call continues.
+
+`sum_range_asm` keeps all of its state on the stack and in `eax`. It uses
+no `.data` or `.bss` storage. Each recursive call of `sum_range_rec` gets
+its own frame, and that frame holds its own copy of `lo` at `[ebp+8]`.
+After the recursive call returns, the routine adds the `lo` from its own
+frame. The nested call puts its frames below the frames of the first call
+and removes them before it returns. Thus the nested call cannot change a
+value that the first call reads later.
+
+A global accumulator or counter breaks this. The nested call overwrites
+the value, and the first call then reads the wrong value.
 
 ### Measurements
 
@@ -99,7 +136,7 @@ who owns it.
 |---|---|---|
 | 1 | | |
 | 2 | | |
-| 3 | | |
+| 3 | Convention and measurement | EJ Tolentino |
 | 4 | Defense | |
 
 ## Subsystem Ownership
@@ -112,7 +149,7 @@ share one. The commit history must agree with this table.
 |---|---|
 | Sorting (`qsort_asm` and its partition) | |
 | Searching (`bsearch_asm`, `gcd_asm`) | |
-| Convention and measurement (`sum_range_asm`, the benchmarks) | |
+| Convention and measurement (`sum_range_asm`, the benchmarks) | EJ Tolentino |
 
 ## Quirks and Issues
 

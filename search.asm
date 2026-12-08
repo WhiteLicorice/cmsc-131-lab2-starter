@@ -45,14 +45,14 @@
   section .note.GNU-stack noalloc noexec nowrite progbits
 %endif
 
-segment .bss
-        temp    resd    1
-
 segment .text
         global  _bsearch_asm
 _bsearch_asm:
         enter   0,0
-        pusha
+        push    ebx
+        push    esi
+        push    edi
+        push    ebp
 
         ;
         ; TODO: search.
@@ -73,8 +73,11 @@ _bsearch_asm:
 
         ; do a preliminary check to determine if array is empty
         cmp     ecx, 0          ; check if n is 0.
-        je      .setup_not_found
+        jne     .setup_found
+        mov     eax, -1
+        jmp     .finish
 
+.setup_found:
         ; store hi in eax, and lo in ebx
         mov     eax, ecx
         mov     ebx, 0          ; value of lo
@@ -90,23 +93,20 @@ _bsearch_asm:
 
         add     esp, 16  
 
-        mov     [temp], eax
-        popa
-        mov     eax, [temp]
-        leave
-        ret
-
-
-
-.setup_not_found:
-        popa
-        mov     eax, -1
+.finish:
+        pop     ebp
+        pop     edi
+        pop     esi
+        pop     ebx
         leave
         ret
 
 .binary_search:
         enter   0, 0
-        pusha
+        push    ebx
+        push    esi
+        push    edi
+        push    ebp
 
         ; setup the needed values for the binary search
         mov     edx, [ebp + 8]  ; value of the key
@@ -115,7 +115,9 @@ _bsearch_asm:
         mov     ecx, [ebp + 20] ; value of lo
 
         cmp     ecx, ebx        ; compare lo and hi
-        jg      .not_found      ; if lo > hi, return -1
+        jle     .midpoint       ; if lo < hi, find the midpoint
+        mov     eax, -1         ; otherwise return -1
+        jmp     .return
 
 .midpoint:
         mov     eax, ebx
@@ -125,7 +127,7 @@ _bsearch_asm:
 
 .key_check:
         cmp     edx, [esi + eax * 4]    ; compare key to array value
-        jz      .found                  ; jump to found if key and array value are equal
+        jz      .return                 ; jump to found if key and array value are equal
         jg      .greater_recurse        ; jump if key is greater than the array value
 
 .less_recurse:
@@ -140,7 +142,7 @@ _bsearch_asm:
         
         add     esp, 16
 
-        jmp     .found
+        jmp     .return
 
 .greater_recurse:
         mov     ecx, eax                ; set hi to the midpoint
@@ -154,20 +156,12 @@ _bsearch_asm:
 
         add     esp, 16
 
-        jmp     .found
-
-.not_found:
-        popa
-        mov     eax, -1
         jmp     .return
 
-.found:
-        ; save the value of eax in a temporary variable
-        ; before popa to preserve its value
-        mov     [temp], eax
-        popa
-        mov     eax, [temp]
-
 .return:
+        pop     ebp
+        pop     edi
+        pop     esi
+        pop     ebx
         leave
         ret

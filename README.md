@@ -160,7 +160,14 @@ did about it.
 
 ### Known issues
 
-- 
+- **`sum_range_asm` crashes on a range of more than about 130,000
+  numbers.** `sum_range_asm(1, 130000)` returns, but
+  `sum_range_asm(1, 131000)` stops the program with a stack overflow.
+  Each recursive call of `sum_range_rec` puts a 16-byte frame on the
+  stack: two arguments, the return address, and the saved `ebp`. The
+  Windows build reserves 2 MiB of stack, which holds about 131,000 of
+  these frames. We kept the recursion because the manual requires it.
+  `bench` uses ranges of only 1,000 and 100 numbers.
 
 ### Quirks
 

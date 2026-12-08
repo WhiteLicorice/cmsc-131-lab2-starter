@@ -69,14 +69,16 @@
 segment .bss
         global  _gcd_depth
         _gcd_depth      resd    1
-        temp            resd    1
 
 segment .text
         global  _gcd_asm
         extern  _bench_callback
 _gcd_asm:
         enter   0,0
-        pusha
+        push    ebx
+        push    esi
+        push    edi
+        push    ebp
 
         ;
         ; TODO: gcd. Count the calls. Reset gcd_depth at entry, then keep
@@ -105,6 +107,7 @@ _gcd_asm:
         jz      .a_is_zero
 
         ; a % b
+        ; a % b
         xor     edx, edx
         div     ebx
 
@@ -121,9 +124,10 @@ _gcd_asm:
         mov     eax, ebx
 
 .return:
-        mov     [temp], eax
-        popa
-        mov     eax, [temp]
+        pop     ebp
+        pop     edi
+        pop     esi
+        pop     ebx
         leave
         ret
 

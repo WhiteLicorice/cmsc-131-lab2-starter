@@ -77,16 +77,6 @@ _gcd_asm:
         enter   0,0
         push    ebx
         push    esi
-        push    edi
-        push    ebp
-
-        ;
-        ; TODO: gcd. Count the calls. Reset gcd_depth at entry, then keep
-        ; the deepest level reached, with the first call as level 1. Carry
-        ; the current level in a register or count it in the global, but
-        ; leave the peak behind. bench.c reads gcd_depth after the call
-        ; returns, so a counter that returns to zero on exit prints 0.
-        ;
 
         cmp     [_gcd_depth], 0
         jnz     .start
@@ -102,11 +92,6 @@ _gcd_asm:
         cmp     ebx, 0
         jz      .return
 
-        ; if a == 0 -> return b
-        cmp     eax, 0
-        jz      .a_is_zero
-
-        ; a % b
         ; a % b
         xor     edx, edx
         div     ebx
@@ -118,14 +103,7 @@ _gcd_asm:
 
         add     esp, 8
 
-        jmp     .return
-
-.a_is_zero:
-        mov     eax, ebx
-
 .return:
-        pop     ebp
-        pop     edi
         pop     esi
         pop     ebx
         leave

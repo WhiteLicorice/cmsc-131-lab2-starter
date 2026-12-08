@@ -88,64 +88,28 @@ _gcd_asm:
 
         cmp     [_gcd_depth], 0
         jnz     .start
-        mov     [_gcd_depth], 1
+        mov     [_gcd_depth], 0
 
 .start:
         add     [_gcd_depth], 1
 
-        mov     ebx, [ebp + 8]  ; value of a
-        mov     ecx, [ebp + 12] ; value of b
+        mov     eax, [ebp + 8]  ; value of a
+        mov     ebx, [ebp + 12] ; value of b
 
-        ; 0 checks to prevent division by 0
+        ; if b == 0 -> return a
         cmp     ebx, 0
-        je      .a_has_zero
-
-        cmp     ecx, 0
-        je      .b_has_zero
-
-        ; check for a > b to start Euclid's algorithm for GCD
-        cmp     ebx, ecx        
-        jg      .a_greater
-        jl      .b_greater
-
-        ; fallback case for equal numbers
-        mov     eax, ebx
-        jmp     .return
-
-.a_greater:
-        ; prep the registers for division
-        xor     edx, edx        
-        mov     eax, ebx   
-
-        div     ecx
-
-        ; store the divisor to eax
-        mov     eax, ecx
-
-        ; if remainder is 0 return otherwise recurse
-        cmp     edx, 0
         jz      .return
-        jmp     .recurse
 
-.b_greater:
-        ; prep the registers for division
-        xor     edx, edx        
-        mov     eax, ecx
+        ; if a == 0 -> return b
+        cmp     eax, 0
+        jz      .a_is_zero
 
+        ; a % b
+        xor     edx, edx
         div     ebx
 
-        ; store divisor to eax
-        mov     eax, ebx
-
-        ; check if remainder is 0
-        cmp     edx, 0
-        jz      .return
-        jmp     .recurse
-
-.recurse:
-        ; push the next values for recursion
-        push    eax     ; the quotient    
-        push    edx     ; the remainder
+        push    edx     ; push the remainder
+        push    ebx     ; push the divisor
 
         call    _gcd_asm
 
@@ -153,11 +117,7 @@ _gcd_asm:
 
         jmp     .return
 
-.a_has_zero:
-        mov     eax, ecx
-        jmp     .return
-
-.b_has_zero:
+.a_is_zero:
         mov     eax, ebx
 
 .return:

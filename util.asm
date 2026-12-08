@@ -78,12 +78,27 @@ _gcd_asm:
         push    ebx
         push    esi
 
-        cmp     [_gcd_depth], 0
-        jnz     .start
+        ; C facing wrapper.
+        ; sets up initial values for recursion
+
         mov     [_gcd_depth], 0
 
+        push    [ebp + 8]       ; push a
+        push    [ebp + 12]      ; push b
+
+        call    .start
+
+        add     esp, 8
+
+        pop     esi
+        pop     ebx
+        leave
+        ret
+
 .start:
-        add     [_gcd_depth], 1
+        enter   0,0
+        push    ebx
+        push    esi
 
         mov     eax, [ebp + 8]  ; value of a
         mov     ebx, [ebp + 12] ; value of b
@@ -99,7 +114,9 @@ _gcd_asm:
         push    edx     ; push the remainder
         push    ebx     ; push the divisor
 
-        call    _gcd_asm
+        call    .start
+
+        add     [_gcd_depth], 1
 
         add     esp, 8
 

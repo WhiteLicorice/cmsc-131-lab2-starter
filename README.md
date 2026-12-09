@@ -146,6 +146,16 @@ Reverse input does the same with the smallest value as the pivot. In
 values on the left side, so the split is again n - 1 and 0. A split that
 bad also makes the recursion 1,000 calls deep instead of about 10.
 
+**Improvement.** Choose the pivot as the median of `arr[lo]`, `arr[mid]`,
+and `arr[hi]`, and swap it into `arr[hi]` before the partition runs. On
+sorted and reverse input the middle element is the true median, so each
+split is half and half. We estimate that `sorted1000.txt` and
+`reverse1000.txt` would then cost about as much as `random1000.txt`, a
+ratio near 0.5x instead of 14x and 13x. We have not built or measured
+this. It would not help `identical.txt` or much help `duplicates.txt`,
+because the three values are equal there too. Those need a partition that
+treats values equal to the pivot as a separate middle group.
+
 ### Timeline
 
 One line per week. Name the subsystem each week finishes and the member

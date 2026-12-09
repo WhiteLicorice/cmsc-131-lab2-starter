@@ -70,6 +70,20 @@ this activity adds. Keep each part short. Update it when the plan changes.
 The four routines `bench.c` expects and what each one returns. Which
 registers you preserve and why.
 
+**The four routines.** `bench.c` declares these and calls each one under
+cdecl.
+
+| Routine | Arguments | Returns |
+|---|---|---|
+| `qsort_asm` | `int *arr, int n` | nothing. It sorts `arr` in place. |
+| `bsearch_asm` | `int *arr, int n, int key` | the index of `key`, or -1 if `key` is absent |
+| `gcd_asm` | `int a, int b` | the greatest common divisor |
+| `sum_range_asm` | `int lo, int hi` | the sum of the integers from `lo` to `hi` |
+
+`gcd_asm` also sets the global `gcd_depth` to the deepest level its
+recursion reached. `sum_range_asm` calls the C function `bench_callback`
+once per call from C.
+
 **Registers.** Every routine obeys cdecl, because C calls it. C code keeps
 values in `ebx`, `esi`, `edi`, and `ebp` across a call and expects them
 back unchanged. A routine can change `eax`, `ecx`, and `edx` freely. The

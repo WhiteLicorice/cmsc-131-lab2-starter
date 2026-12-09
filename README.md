@@ -135,6 +135,14 @@ The frame takes 24 bytes: three arguments, the return address, the saved
 keeps it at `[ebp-4]` because the first recursive call may change every
 caller-saved register, and the second call needs `p + 1`.
 
+**Where the saved registers sit.** `qsort_inner` saves no register, since
+it never changes `ebx`, `esi`, or `edi`. `qsort_asm` runs `pusha` once, in
+its own frame, before the first call of `qsort_inner`. `partition` saves
+`ebx`, `esi`, and `edi` in its own frame, which sits below the frame above
+while `partition` runs and is gone before the recursion starts. Each
+recursive call pushes another frame of this shape below the current one.
+The depth is about log n on good input and n on sorted input.
+
 **Why `sum_range_asm` is reentrant.** A reentrant routine stays correct
 when a second call starts before the first call ends.
 `bench --reentrancy` causes this. `sum_range_asm(1, 1000)` calls

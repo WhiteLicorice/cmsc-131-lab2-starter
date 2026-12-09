@@ -127,6 +127,11 @@ and its cause. One improvement and its estimated effect.
 | `duplicates.txt` | 7.6x |
 | `identical.txt` | 13.0x |
 
+The ratio is the time of `qsort_asm` divided by the time of C `qsort`, so
+a value below 1 means `qsort_asm` is faster. Each value is the median of
+five runs of `bench --sort`. The ratio varies by 10 to 20 percent between
+runs, so read it to the nearest whole number for the large values.
+
 ### Timeline
 
 One line per week. Name the subsystem each week finishes and the member

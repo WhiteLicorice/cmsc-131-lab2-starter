@@ -84,6 +84,15 @@ cdecl.
 recursion reached. `sum_range_asm` calls the C function `bench_callback`
 once per call from C.
 
+**Passing arguments.** The caller pushes the arguments onto the stack from
+right to left, so the first argument is pushed last and sits nearest the
+top. `call` then pushes the return address. After the prologue, the first
+argument is at `[ebp+8]`, the second at `[ebp+12]`, and the third at
+`[ebp+16]`. When the routine returns, the caller removes the arguments by
+adding 4 bytes per argument to `esp`. The routine itself only runs `ret`.
+Our routines follow the same rule for every call they make, including each
+recursive call.
+
 **Registers.** Every routine obeys cdecl, because C calls it. C code keeps
 values in `ebx`, `esi`, `edi`, and `ebp` across a call and expects them
 back unchanged. A routine can change `eax`, `ecx`, and `edx` freely. The
@@ -143,10 +152,8 @@ while `partition` runs and is gone before the recursion starts. Each
 recursive call pushes another frame of this shape below the current one.
 The depth is about log n on good input and n on sorted input.
 
-**Why `sum_range_asm` is reentrant.** A reentrant routine stays correct
-when a second call starts before the first call ends.
-`bench --reentrancy` causes this. `sum_range_asm(1, 1000)` calls
-`bench_callback`, and the callback calls `sum_range_asm(1, 100)` before
+**Why `sum_range_asm` is reentrant.** A reentrant routine stays correct when a second call starts before the first call ends.
+`bench --reentrancy` causes this. `sum_range_asm(1, 1000)` calls `bench_callback`, and the callback calls `sum_range_asm(1, 100)` before
 the first call continues.
 
 `sum_range_asm` keeps all of its state on the stack and in `eax`. It uses
@@ -168,43 +175,17 @@ and calls the callback. The callback runs a complete nested call, which
 sets `total` to 0 again, adds 1 to 100, and leaves 5050 in `total`. The
 nested call returns 5050, which is correct. The outer call then continues
 and adds 1 to 1000 on top of the 5050 that is still there. It returns
-505550 instead of 500500. We built this version separately and ran it to
-confirm those numbers. Both calls write the same variable, so the second
-call corrupts the first.
+505550 instead of 500500. 
 
-**Why the sort and the search are recursive.** Both algorithms solve a
-problem on a range by solving the same problem on a smaller range.
-Quicksort partitions `lo..hi`, then sorts `lo..p-1` and `p+1..hi`.
-Binary search checks the middle, then searches one half. A recursive call
-says that directly, and the call stack does the bookkeeping. Each call's
-frame holds its own `lo` and `hi`, and `qsort_inner` keeps `p` at
-`[ebp-4]`, so after the first recursive call returns, the second one still
-knows where its range starts. An iterative quicksort would need its own
-array of pending ranges, with its own size limit, to do what the call
-stack already does.
+**Why the sort and the search are recursive.** Its because algorithms solve a problem on a range by solving the same problem on a smaller range.
+Quicksort partitions `lo..hi`, then sorts `lo..p-1` and `p+1..hi`, binary search checks the middle, then searches one half. A recursive call does that directly, as the call stack does the work for it. Each call's  frame holds its own `lo` and `hi`, and `qsort_inner` keeps `p` at `[ebp-4]`, so after the first recursive call return the second one still knows where its range starts.
 
-Recursion also makes every level a real cdecl call. Each one pushes its
-arguments, builds a frame, keeps `ebx`, `esi`, and `edi`, and has its
-arguments removed afterwards. A mistake in any of those steps happens at
-every level and adds up, so it shows up as a wrong result, a crash, or a
-failure in `bench --hostile` instead of hiding. The binary search makes
-one call per level, so a loop would do the same work. As a recursion it
-also passes the index back up through `eax` at every level, and that
-value has to survive each return. The search goes about 10 calls deep on
-1,000 values. The sort goes about 10 deep on random input and 1,000 deep
-on sorted input.
+Without this you would need your own array of pending ranges, with its own size limit, to do what the call stack already does.
 
-**Why three assembly files rather than one.** Each file is a separate
-module with a clear boundary, the same way a C program is split into
-several `.c` files. The `Makefile` assembles `sort.asm`, `search.asm`, and
-`util.asm` separately and links them with `bench.o`. NASM assembles each
-file on its own, so a file sees only its own labels. Each one marks its
-C-facing routines `global`, and `util.asm` declares `bench_callback`
-`extern` because the C side defines it. Helpers such as `partition`,
-`qsort_inner`, and `sum_range_rec` are not `global`, so the other files
-and C cannot call them, and two files cannot clash on a name. A change to
-one file only needs that file reassembled, and members can work on the
-sort and the search at the same time without touching each other's code.
+
+
+**Why three assembly files rather than one.** Its for easier division of label a  change to
+one file only needs that file reassembled, and members can work on the sort and the search at the same time without touching each other's code.
 
 ### Measurements
 

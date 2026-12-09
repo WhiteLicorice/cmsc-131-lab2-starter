@@ -132,6 +132,20 @@ a value below 1 means `qsort_asm` is faster. Each value is the median of
 five runs of `bench --sort`. The ratio varies by 10 to 20 percent between
 runs, so read it to the nearest whole number for the large values.
 
+**Worst case.** `sorted1000.txt` is the slowest, at about 14 times the
+time of C `qsort`. `identical.txt` is almost as slow, and the two cannot be
+told apart within the run-to-run variation. `reverse1000.txt` and
+`duplicates.txt` are also slow. Only `random1000.txt` is faster than C.
+
+The cause is the pivot. `partition` always takes `arr[hi]` as the pivot.
+On sorted input that value is the largest in the range, so every value
+falls on one side. Each call then splits n values into n - 1 and 0, and
+the sort makes about n squared over 2 comparisons instead of n log n.
+Reverse input does the same with the smallest value as the pivot. In
+`identical.txt` every value equals the pivot, and `jg .next` keeps equal
+values on the left side, so the split is again n - 1 and 0. A split that
+bad also makes the recursion 1,000 calls deep instead of about 10.
+
 ### Timeline
 
 One line per week. Name the subsystem each week finishes and the member

@@ -184,17 +184,8 @@ Without this you would need your own array of pending ranges, with its own size 
 
 
 
-**Why three assembly files rather than one.** Each file is a separate
-module with a clear boundary, the same way a C program is split into
-several `.c` files. The `Makefile` assembles `sort.asm`, `search.asm`, and
-`util.asm` separately and links them with `bench.o`. NASM assembles each
-file on its own, so a file sees only its own labels. Each one marks its
-C-facing routines `global`, and `util.asm` declares `bench_callback`
-`extern` because the C side defines it. Helpers such as `partition`,
-`qsort_inner`, and `sum_range_rec` are not `global`, so the other files
-and C cannot call them, and two files cannot clash on a name. A change to
-one file only needs that file reassembled, and members can work on the
-sort and the search at the same time without touching each other's code.
+**Why three assembly files rather than one.** Its for easier division of label a  change to
+one file only needs that file reassembled, and members can work on the sort and the search at the same time without touching each other's code.
 
 ### Measurements
 

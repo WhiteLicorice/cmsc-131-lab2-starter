@@ -152,10 +152,8 @@ while `partition` runs and is gone before the recursion starts. Each
 recursive call pushes another frame of this shape below the current one.
 The depth is about log n on good input and n on sorted input.
 
-**Why `sum_range_asm` is reentrant.** A reentrant routine stays correct
-when a second call starts before the first call ends.
-`bench --reentrancy` causes this. `sum_range_asm(1, 1000)` calls
-`bench_callback`, and the callback calls `sum_range_asm(1, 100)` before
+**Why `sum_range_asm` is reentrant.** A reentrant routine stays correct when a second call starts before the first call ends.
+`bench --reentrancy` causes this. `sum_range_asm(1, 1000)` calls `bench_callback`, and the callback calls `sum_range_asm(1, 100)` before
 the first call continues.
 
 `sum_range_asm` keeps all of its state on the stack and in `eax`. It uses
@@ -177,9 +175,7 @@ and calls the callback. The callback runs a complete nested call, which
 sets `total` to 0 again, adds 1 to 100, and leaves 5050 in `total`. The
 nested call returns 5050, which is correct. The outer call then continues
 and adds 1 to 1000 on top of the 5050 that is still there. It returns
-505550 instead of 500500. We built this version separately and ran it to
-confirm those numbers. Both calls write the same variable, so the second
-call corrupts the first.
+505550 instead of 500500. 
 
 **Why the sort and the search are recursive.** Both algorithms solve a
 problem on a range by solving the same problem on a smaller range.

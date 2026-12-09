@@ -157,8 +157,20 @@ frame. The nested call puts its frames below the frames of the first call
 and removes them before it returns. Thus the nested call cannot change a
 value that the first call reads later.
 
-A global accumulator or counter breaks this. The nested call overwrites
-the value, and the first call then reads the wrong value.
+**What a non-reentrant version looks like.** Keep a running total in one
+`.bss` variable. The entry point sets `total` to 0, calls `bench_callback`,
+and starts the recursion. Each level adds its `lo` to `total`, and the
+entry point returns `total` at the end. This is still recursive, and it
+gives the right answer when nothing overlaps.
+
+It goes wrong in `bench --reentrancy`. The outer call sets `total` to 0
+and calls the callback. The callback runs a complete nested call, which
+sets `total` to 0 again, adds 1 to 100, and leaves 5050 in `total`. The
+nested call returns 5050, which is correct. The outer call then continues
+and adds 1 to 1000 on top of the 5050 that is still there. It returns
+505550 instead of 500500. We built this version separately and ran it to
+confirm those numbers. Both calls write the same variable, so the second
+call corrupts the first.
 
 ### Measurements
 

@@ -122,7 +122,7 @@ and its cause. One improvement and its estimated effect.
 | File | Ratio |
 |---|---|
 | `random1000.txt` | 0.46x |
-| `sorted1000.txt` | |
+| `sorted1000.txt` | 14.3x |
 | `reverse1000.txt` | |
 | `duplicates.txt` | |
 | `identical.txt` | |

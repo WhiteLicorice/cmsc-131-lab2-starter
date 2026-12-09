@@ -124,7 +124,7 @@ and its cause. One improvement and its estimated effect.
 | `random1000.txt` | 0.46x |
 | `sorted1000.txt` | 14.3x |
 | `reverse1000.txt` | 12.7x |
-| `duplicates.txt` | |
+| `duplicates.txt` | 7.6x |
 | `identical.txt` | |
 
 ### Timeline

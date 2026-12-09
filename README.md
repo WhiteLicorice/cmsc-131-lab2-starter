@@ -172,6 +172,28 @@ and adds 1 to 1000 on top of the 5050 that is still there. It returns
 confirm those numbers. Both calls write the same variable, so the second
 call corrupts the first.
 
+**Why the sort and the search are recursive.** Both algorithms solve a
+problem on a range by solving the same problem on a smaller range.
+Quicksort partitions `lo..hi`, then sorts `lo..p-1` and `p+1..hi`.
+Binary search checks the middle, then searches one half. A recursive call
+says that directly, and the call stack does the bookkeeping. Each call's
+frame holds its own `lo` and `hi`, and `qsort_inner` keeps `p` at
+`[ebp-4]`, so after the first recursive call returns, the second one still
+knows where its range starts. An iterative quicksort would need its own
+array of pending ranges, with its own size limit, to do what the call
+stack already does.
+
+Recursion also makes every level a real cdecl call. Each one pushes its
+arguments, builds a frame, keeps `ebx`, `esi`, and `edi`, and has its
+arguments removed afterwards. A mistake in any of those steps happens at
+every level and adds up, so it shows up as a wrong result, a crash, or a
+failure in `bench --hostile` instead of hiding. The binary search makes
+one call per level, so a loop would do the same work. As a recursion it
+also passes the index back up through `eax` at every level, and that
+value has to survive each return. The search goes about 10 calls deep on
+1,000 values. The sort goes about 10 deep on random input and 1,000 deep
+on sorted input.
+
 ### Measurements
 
 The ratio `bench` reports on `random1000.txt`, `sorted1000.txt`,

@@ -110,6 +110,31 @@ A stack frame diagram for one recursive call of `qsort_asm`, showing where
 the arguments, the return address, saved `ebp`, and the saved registers
 sit. Why `sum_range_asm` is reentrant.
 
+**Frame of one `qsort_inner` call.** `qsort_asm` is the cdecl entry point
+that C calls. The recursion happens in `qsort_inner`, so one recursive
+call of `qsort_asm` is one call of `qsort_inner`. The caller pushes `hi`,
+then `lo`, then `arr`, and executes `call`. `enter 4,0` then pushes `ebp`
+and reserves four bytes for the local `p`. The stack grows downward, so
+the diagram puts the higher addresses at the top.
+
+```text
+ higher addresses
+ +--------------------+
+ | hi                 |  [ebp+16]  pushed first by the caller
+ | lo                 |  [ebp+12]
+ | arr                |  [ebp+8]   pushed last by the caller
+ | return address     |  [ebp+4]   pushed by call
+ | saved ebp          |  [ebp]     pushed by enter, ebp points here
+ | p                  |  [ebp-4]   local, reserved by enter 4,0
+ +--------------------+  <- esp
+ lower addresses
+```
+
+The frame takes 24 bytes: three arguments, the return address, the saved
+`ebp`, and `p`. `p` is the index that `partition` returns. The routine
+keeps it at `[ebp-4]` because the first recursive call may change every
+caller-saved register, and the second call needs `p + 1`.
+
 **Why `sum_range_asm` is reentrant.** A reentrant routine stays correct
 when a second call starts before the first call ends.
 `bench --reentrancy` causes this. `sum_range_asm(1, 1000)` calls

@@ -193,7 +193,7 @@ who owns it.
 
 | Week | Goal | Owner |
 |---|---|---|
-| 1 | Sorting | John Benedict Aparicio |
+| 1 | Sorting | John Benedict Aparicio, EJ Tolentino |
 | 2 | Binary Search | Julian Hanns T. Medalla |
 | 3 | Convention and measurement | EJ Tolentino |
 | 4 | Defense | |

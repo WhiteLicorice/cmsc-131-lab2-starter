@@ -121,7 +121,7 @@ and its cause. One improvement and its estimated effect.
 
 | File | Ratio |
 |---|---|
-| `random1000.txt` | |
+| `random1000.txt` | 0.46x |
 | `sorted1000.txt` | |
 | `reverse1000.txt` | |
 | `duplicates.txt` | |
